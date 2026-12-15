@@ -1,0 +1,478 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- 解決中文顯示問題 ---
+\usepackage{xeCJK}
+% 若編譯器報錯找不到字體，請改用系統內建字體如：\setCJKmainfont{標楷體} 或 Overleaf 預設字體
+\setCJKmainfont{Noto Serif CJK TC} 
+
+% --- 必備排版套件 ---
+\usepackage{multirow}
+\usepackage{indentfirst}
+\usepackage{subcaption} 
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{float} 
+\usepackage[most]{tcolorbox}
+\usepackage{colortbl}
+
+% --- 質感配色定義 ---
+\definecolor{primarycolor}{HTML}{2F3640} % 深鐵灰
+\definecolor{accentcolor}{HTML}{8C2727}  % 勃根地酒紅
+\definecolor{lightbg}{HTML}{FAFAFA}      % 極淺珍珠白
+\definecolor{graytext}{HTML}{707B7C}     % 這是報錯缺少的「質感灰」
+\definecolor{rowlight}{HTML}{F7F9F9}     % 極淺的質感灰白
+
+\hypersetup{colorlinks=true, linkcolor=primarycolor, urlcolor=accentcolor}
+\setstretch{1.35}
+
+% --- 標題與中文化設定 ---
+\titleformat{\section}{\normalfont\Large\bfseries\color{primarycolor}}{\thesection.}{1em}{}[{\color{accentcolor}\titlerule[1.5pt]}] 
+\titleformat{\subsection}{\normalfont\large\bfseries\color{accentcolor}}{\thesubsection}{1em}{}
+\renewcommand{\contentsname}{目錄}
+\renewcommand{\listfigurename}{圖目錄}
+\renewcommand{\listtablename}{表目錄}
+
+% --- 摘要框 ---
+\newtcolorbox{abstractbox}{
+    colback=lightbg, colframe=accentcolor, boxrule=0pt, leftrule=4pt, arc=0pt,
+    fontupper=\setstretch{1.4}\selectfont\itshape,
+    title={\large\textbf{摘要 Abstract}}, coltitle=accentcolor, colbacktitle=lightbg,
+    attach title to upper, after title={\par\vspace{2mm}}
+}
+
+\begin{document}
+
+% --- 封面 ---
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm} 
+    \vspace{6cm} 
+    {\LARGE\bfseries\color{primarycolor} CASE4：智慧能源 \par}
+    {\large\bfseries\color{graytext} IoT-Driven Intelligent Energy Management: Leveraging Smart Monitoring Applications and Artificial Neural Networks (ANN) for Sustainable Practices\par}
+
+
+     \vspace{6cm} 
+
+\begin{center}
+    \normalsize 
+    \renewcommand{\arraystretch}{1.5} 
+    \begin{tabular}{rl} 
+        % 使用 \multicolumn 合併兩欄 {2} 並設定置中 {c}
+        \multicolumn{2}{c}{14373013 \quad 翁宇蓁} \\ 
+    \end{tabular}
+\end{center}
+    \vfill 
+    {\large\color{graytext} 2026.05 \par}
+\end{titlepage}
+
+\newpage
+
+% --- 摘要 ---
+\begin{abstractbox}
+隨著智慧電網技術的快速發展，精準的電力負荷預測已成為能源管理系統（EMS）優化調度與維持電網穩定性的核心關鍵。本研究利用物聯網（IoT）感測器採集之多維度電氣指標與環境數據，旨在建構一套高效的住宅用電預測框架。在資料預處理階段，本研究執行了系統化的特徵工程，包含時間維度解構（小時與星期特徵提取）、類別變數獨熱編碼（One-Hot Encoding）以及全域 Z-Score 標準化，有效強化了數據的表徵能力並加速模型收斂。本研究對比了三種具代表性的機器學習模型：線性回歸（Linear Regression, LR）、隨機森林（Random Forest, RF）與人工神經網路（Artificial Neural Network, ANN）。實驗結果顯示，在特徵工程高度優化且符合電力物理規律的條件下，線性回歸模型展現了卓越的擬合效能，達到理論極限之決定係數（$R^2 = 1.000$）與平均絕對誤差（$MAE = 0.000$）。人工神經網路則以 $R^2 = 0.998$ 與 $MAE = 0.050$ 緊隨其後，展現了極強的非線性函數逼近能力與預測魯棒性。相較之下，隨機森林模型雖具備穩定性，但在處理高度連續性電氣數據時，其精度（$R^2 = 0.984$）略遜於前兩者。本研究證實，當 IoT 數據具備嚴謹的物理關聯時，簡單模型具備極高的運算效率與可解釋性；而 ANN 則在處理複雜環境變數下具備更廣泛的應用潛力。研究成果可作為未來智慧電網需求響應管理與節能決策之科學參考依據。
+
+關鍵字： 物聯網、電力負荷預測、人工神經網路、特徵工程、智慧電網、線性回歸
+\end{abstractbox}
+\newpage
+\tableofcontents
+\newpage
+
+\section{緒論}
+\subsection{研究背景與動機}
+隨著全球能源需求的持續增長以及氣候變遷帶來的挑戰，智慧電網（Smart Grid）已成為現代能源轉型的核心基礎設施。在智慧電網的生態系統中，精準的電力負荷預測（Power Load Forecasting）對於電力調度、需求響應管理以及電網穩定性維護至關重要。
+
+物聯網（IoT）技術的普及，使得電力公司與研究機構能夠透過智慧電表與感測器，實時獲取包含電壓、電流、功率因數以及環境氣象在內的多維度高頻數據。如何從這些海量且具備時間序列特性的數據中，提取有效特徵並構建精準的預測模型，已成為能源管理領域（EMS）亟待解決的關鍵課題。
+
+\subsection{研究問題與挑戰}
+住宅與工業用電行為具有高度的複雜性與非線性規律。電力需求不僅受到電氣指標的物理約束，更受到時間週期（如晝夜差異、工作日與週末模式）以及外部環境因子（如溫度、濕度、天氣狀況）的強烈耦合影響。
+
+雖然傳統統計學模型（如線性回歸）在理想的線性規律下具備優異的解釋力，但在面對實際場域中的傳感器雜訊、非線性負荷突變以及複雜的時間依賴關係時，往往難以保持穩健的泛化能力。因此，學界近年來開始探索包含隨機森林（RF）、人工神經網路（ANN）乃至更進階的遞歸神經網路（如 GRU、LSTM）等機器學習技術，以期在高維度數據空間中捕捉更深層的能源消耗模式。
+
+\subsection{研究目的與貢獻}
+本研究旨在構建一套完整的 IoT 電力數據預處理與負載預測框架。本研究之核心目標如下：
+\begin{enumerate}
+    \item \textbf{優化特徵工程流程}：透過對時間維度進行深度解構（小時、星期特徵）及類別變數的獨熱編碼，強化模型對用電週期的敏感度。
+    \item \textbf{多模型效能評估}：建立線性回歸、隨機森林與人工神經網路（ANN）之對比基準，驗證不同複雜度之模型在特定物理規律數據集下的適用性。
+    \item \textbf{探討物理規律與深度學習之聯繫}：深入剖析當輸入特徵滿足物理公式約束時，傳統線性模型與深度學習模型在精準度與運算成本上的權衡（Trade-off），並探討未來引入如 GRU 等循環神經網路架構以處理長短期時間依賴性的潛力。
+\end{enumerate}
+
+\newpage
+
+\section{研究背景與資料集概況}
+本研究採用之實作資料集為 \textit{Kaggle IoT-Enabled Smart Grid Dataset}，旨在模擬現代智慧住宅環境中，透過物聯網 (IoT) 感測器收集之大規模能源數據進行預測分析。資料集包含 8,737 條觀測記錄，記錄頻率為每小時一次，涵蓋了近一年的電網運行狀況。
+
+該資料集包含 20 個特徵維度，主要可歸類為以下三大核心領域：
+\begin{enumerate}
+    \item \textbf{物理電性參數}：電壓 ($V$)、電流 ($A$)、功率因數、頻率 ($Hz$)、實功 ($kW$) 與虛功 ($kVAR$)。
+    \item \textbf{環境感測指標}：溫度 ($^\circ C$)、濕度 ($\%$) 以及四種天氣狀況（Sunny, Rainy, Windy, Cloudy）。
+    \item \textbf{管理與再生能源}：太陽能與風能發電量、需求反應事件 (Demand Response Event) 以及能源效率評分。
+\end{enumerate}
+
+\subsection{數據集描述與特徵分析}
+
+本研究使用之數據集源自工業物聯網（IIoT）環境下的智慧電網監測系統。該數據集記錄了高頻率的電氣指標、環境參數以及對應的電力消耗量，總計包含 10,000 筆樣本，時間跨度涵蓋了完整的週期性變化。
+
+\subsection{特徵屬性說明}
+數據集共包含 20 個初始欄位，涵蓋了物理電氣量、環境傳感數據與類別資訊。主要特徵及其物理意義如下表 \ref{tab:feature_description} 所示：
+
+\begin{table}[H]
+    \centering
+    \caption{數據集特徵屬性清單}
+    \label{tab:feature_description}
+    \begin{tabular}{|l|l|l|l|}
+    \hline
+    \textbf{特徵分類} & \textbf{特徵名稱 (欄位)} & \textbf{單位 / 格式} & \textbf{描述} \\ \hline
+    時間維度 & Timestamp & YYYY-MM-DD & 數據採集之時間戳記 \\ \hline
+    \multirow{4}{*}{電氣指標} & Voltage (電壓) & Volts (V) & 電網供應之即時電壓值 \\ \cline{2-4} 
+     & Current (電流) & Amperes (A) & 用戶端之即時電流強度 \\ \cline{2-4} 
+     & Power\_Factor & 0.0 -- 1.0 & 虛功與實功之比值 \\ \cline{2-4} 
+     & Frequency & Hertz (Hz) & 電網運行頻率 (標稱 50/60 Hz) \\ \hline
+    \multirow{2}{*}{環境因子} & Temperature & Celsius ($^\circ$C) & 感測器周邊環境溫度 \\ \cline{2-4} 
+     & Humidity & Percentage (\%) & 周邊環境相對濕度 \\ \hline
+    \multirow{2}{*}{定性類別} & Weather\_Condition & 類別文字 & 包含晴天、雨天、風天、雲天 \\ \cline{2-4} 
+     & User\_Type & 類別文字 & 包含住宅、商業、工業用戶 \\ \hline
+    標籤變數 & Power\_Consumption & kWh & \textbf{目標變數：} 實際電力消耗量 \\ \hline
+    \end{tabular}
+\end{table}
+
+\subsection{物理規律與統計特性}
+經由初步資料探索分析（EDA），本數據集呈現出極強的物理決定性。目標變數 $Power\_Consumption\_kWh$ 與 $Voltage$、$Current$ 及 $Power\_Factor$ 之間存在高度的線性相關性，這符合經典電功率計算公式：
+\begin{equation}
+    P \approx V \times I \times \cos\theta
+\end{equation}
+其中 $\cos\theta$ 對應數據中的 $Power\_Factor$。這種嚴謹的物理邏輯解釋了為何線性回歸模型能在此數據集上達到趨近於 1.0 的 $R^2$ 評分。此外，環境因子（溫度與濕度）則與用電量呈現非線性關聯，主要體現在空調負載隨氣候變化產生的波動，這為人工神經網路（ANN）提供了提取高階特徵的空間。
+
+
+\section{探索性資料分析 (Exploratory Data Analysis)}
+本章節旨在透過探索性資料分析（EDA）深入理解智慧電網資料集的內在結構、特徵分佈以及變數間的關聯性。透過量化統計與視覺化手段，我們能為後續人工神經網路（ANN）的特徵選擇與模型調校提供科學依據。
+本研究首先對 8,737 筆樣本進行完整性檢查。結果顯示，資料集在所有維度上均無缺失值（Missing Values），確保了數據的連續性與可靠性。資料涵蓋了電氣物理量、環境感測數據以及電網調度標記，展現了高度的維度多樣性。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{missing _value.png}
+    \caption{Missing Values}
+    \label{fig:placeholder}
+\end{figure}
+
+\subsection{核心生理特徵之條件盒狀圖分佈 (Vitals Box-plots Analysis)}
+為了進一步從微觀角度解讀高齡者在不同健康狀態下的靜態生理行為特徵，本研究繪製了核心生理指標（心率、血氧飽和度、體溫）於六種不同 \texttt{health\_condition} 條件下的聯合盒狀圖矩陣（如圖 \ref{fig:vitals_box} 所示）。
+
+從圖中各變數的四分位距（IQR）與中位數橫線偏移軌跡可以發現，人工模擬生成的數據集具有高度確定性且近乎完美的區隔邊界：
+\begin{itemize}
+    \item \textbf{心率分佈 (\texttt{heart\_rate})}：基於正常狀態下均值 70.3 BPM 的基準 [cite: 151]，當虛擬長者處於 Hypertension（高血壓）狀態時，心率中位數顯著飆升至 120 BPM 附近；相反地，在 Hypotension（低血壓）狀態下，心率則低迷地集聚在 55 BPM 附近的極低值區。值得注意的是，當長者觸發 Fall（跌倒）事件時，其心率中位數產生了強烈的應激性代償反應，劇烈上升至近 135 BPM，成為判別動態衝擊伴隨生理異常的重要特徵。
+    \item \textbf{血氧級別 (\texttt{oxygen\_level})}：正常狀態下的血氧分佈嚴格收斂在 97.45\%--98.45\% 的極高安全區間內 [cite: 151]。當系統切換至 Hypoxia（缺氧）病理先驗時，血氧飽和度產生顯著的左移驟降，其中位數精準盤據在 88\% 附近的臨床危險區。此外，跌倒（Fall）事件發生時，血氧飽和度中位數也進一步下擺至約 83.5\%，顯示出個體受到急性創傷時的生理衰竭軌跡。
+    \item \textbf{體溫變化 (\texttt{temperature})}：對比正常狀態下圍繞 36.81$^\circ\text{C}$ 的窄幅波動 [cite: 151]，當健康條件切換為 Fever（發燒）時，體溫盒狀圖發生劇烈的「波峰右移」，中位數直線躍升至 38.5$^\circ\text{C}$ 附近的高熱區間，與其餘五種狀態形成極為清晰的非線性空間斷層。
+\end{itemize}
+
+該盒狀圖矩陣的量化視覺化實證表明，雖然本數據集導入了Bounded Noise與基線漂移等數據增強機制 [cite: 145]，但各核心生理變數在不同條件標籤下的邊界清晰度與特徵特異性依然極高。這在統計學層面上完美解釋了後續非線性分類器（如支持向量機、隨機森林）之所以能輕鬆實現 99.9\% 接近完美準確度的底層原因 [cite: 187]，也再次印證了模擬規則與標籤 thresholds 之間存在高度擬合的樂觀基準測試現象 [cite: 180]。
+
+\subsection{資料質量評估與初步統計}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Power Consumption.png}
+    \caption{Power Consumption}
+    \label{fig:placeholder}
+\end{figure}
+初步描述性統計顯示，核心目標變數「電力消耗 ($Power\_Consumption\_kWh$)」的平均值約為 2.72 kWh，標準差為 1.30。數值分佈區間從 0.5 到 5.0 kWh，呈現出穩定的波動範圍，並未發現明顯的偏態或極端異常值（Outliers），這對於需要梯度下降優化的神經網路而言，是一個理想的訓練基礎。
+
+\subsection{目標變數的分佈特徵}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{peak_load.png}
+    \caption{peak load}
+    \label{fig:placeholder}
+\end{figure}
+透過機率密度函數（PDF）分析發現，用電量在數據集中呈現出相對均勻的分佈，這反映了該模擬環境涵蓋了從低功耗運轉到高負荷運轉的多樣化場景。這種均衡的分佈有助於模型學習到不同負載強度下的特徵模式，避免模型對特定數值區間產生過擬合。
+
+\subsection{特徵相關性分析 (Multivariate Correlation)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{correlation.png}
+    \caption{相關性分析}
+    \label{fig:placeholder}
+\end{figure}
+透過建構皮爾森相關係數（Pearson Correlation）矩陣，本研究探討了 19 個特徵與電力消耗之間的線性與非線性關係：
+\begin{enumerate}
+    \item \textbf{電氣指標聯動}：電力消耗與電流 ($Current\_A$) 及實功 ($Active\_Power\_kW$) 具有預期中的高度正相關，反映了物理上的能量轉換規律。
+    \item \textbf{能源效率的反比關係}：資料顯示電力消耗與能源效率得分 ($Energy\_Efficiency\_Score$) 呈現顯著的強負相關（約 -0.88）。這說明當系統運作於高效率狀態時，能耗有顯著下降，此特徵將成為模型預測效率的重要指標。
+    \item \textbf{非線性環境影響}：溫度與濕度對即時用電量的直接線性相關係數較低。然而，進一步交叉分析顯示，在極端天氣條件下，電力需求波動幅度增大。這種「弱線性、強關聯」的特性，驗證了使用具備高度非線性擬合能力的 ANN 模型的優勢。
+\end{enumerate}
+
+\subsection{環境因素與天氣衝擊分析}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Weather.png}
+    \caption{Weather}
+    \label{fig:placeholder}
+\end{figure}
+透過箱型圖（Boxplot）分析不同天氣狀況（Sunny, Rainy, Windy, Cloudy）下的電力消耗行為，發現雨天與陰天的電力消耗中位數略高於晴天，且波動範圍較廣。這可能歸因於惡劣天氣下室內活動增加或照明、除濕設備的頻繁調用。這些類別型特徵（Categorical Data）對預測電力需求的突發性增長具有關鍵意義。
+
+\subsection{時間序列規律與尖峰負荷分析}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{time_series_trend.png}
+    \caption{time series trend}
+    \label{fig:placeholder}
+\end{figure}
+本研究針對時間維度進行了深度解析。數據顯示，在「尖峰時段標記 ($Peak\_Load\_Hour$)」為 1 的樣本中，電力需求顯著高於非尖峰時段。此外，透過對 24 小時週期內電力波動趨勢的觀察，發現電力消耗具有明顯的晝夜規律。太陽能發電量在日間的增加與電網負載的變化呈現動態互補關係，這證明了將時間戳記轉化為「小時」與「星期」特徵的必要性，以捕捉住宅電力行為的規律性。
+
+\subsection{EDA 結論與對模型建構的啟示}
+綜上所述，EDA 的結果為本研究提供了三項關鍵結論：
+\begin{itemize}
+    \item \textbf{特徵篩選}：由於 $Normalized\_Consumption$ 與目標變數完全重合，應予以移除以避免數據洩漏。
+    \item \textbf{模型選擇}：由於環境特徵（溫度、天氣）與電力需求的非線性特質，傳統線性模型難以精準建模，應採用多層神經網路架構。
+    \item \textbf{預處理策略}：電壓與電流間巨大的量級差異要求必須實施全局標準化，以確保數值穩定性。
+\end{itemize}
+\newpage
+
+\section{資料預處理與特徵工程 (Feature Engineering)}
+為了優化人工神經網路 (ANN) 的訓練效能，並精確捕捉物聯網數據中的複雜模式，本研究執行了以下三個層次的特徵工程流程。
+\subsection{資料清洗與一致性檢查}
+在執行特徵工程之前，本研究對原始數據的欄位名稱進行了格式化處理，透過移除潛在的字串前後空白（Whitespace Stripping），確保程序能正確識別變數。此外，針對 One-hot 編碼過程中原欄位會被移除的特性，本研究優化了處理邏輯，確保資料轉換流程具備冪等性（Idempotency），避免重複執行腳本時產生 KeyError 異常，從而提升了實驗流程的穩定性。
+\subsection{時間特徵之衍生與轉化}
+原始資料集中的時間戳記（$Timestamp$）雖包含豐富的時間資訊，但其字串格式無法直接被神經網路等模型讀取與處理。鑑於電力需求具備強烈的時間週期性（如早晚峰谷差異及週末模式），本研究將時間戳記解構並轉化為兩個具備明確物理意義的數值特徵。此舉旨在協助模型有效捕捉住宅用電規律，提升對時間敏感型負荷的預測精準度：
+
+\begin{enumerate}
+    \item \textbf{小時特徵 (Hour)}：範圍為 0--23，用於捕捉住宅用電的晝夜週期性、日間規律與夜間峰谷差異。
+    \item \textbf{星期特徵 (Day of Week)}：範圍為 1--7，用於區分工作日與週末的用電行為差異。此特徵在智慧電網的需求預測中，是至關重要的外生變數。
+\end{enumerate}
+
+\subsection{類別變數之編碼策略}
+本研究資料集包含「天氣狀況」（$Weather\_Condition$）與「用戶類型」（$User\_Type$）等定性類別資料。由於此類特徵不具備數學上的大小或順序關係，若直接採用標籤編碼（Label Encoding）賦予其離散數值（如 1, 2, 3），模型將會錯誤地假設類別間存在數值等級與距離關係，進而干擾權重的最佳化。
+
+為此，本研究採用獨熱編碼（\textit{One-Hot Encoding}）技術，將類別標籤轉化為獨立的二進位特徵向量。以天氣狀況為例，該技術將「晴天、雨天、風天、雲天」等狀態映射至正交的向量空間。此處理方式不僅消除了潛在的虛假順序偏誤，更能完整保留不同氣候條件與用戶行為對用電負荷的獨立衝擊，從而確保模型在處理多元環境因素時的魯棒性（Robustness），並提升模型在極端天氣下的預測韌性。
+
+\subsection{資料洩漏防範與特徵標準化}
+在特徵篩選與工程階段，本研究首先針對潛在的「資料洩漏（Data Leakage）」現象進行嚴格防範。經檢視發現，原始資料集中的 $Normalized\_Consumption$ 欄位係由目標變數直接衍生而來。若將其納入輸入特徵，模型將在訓練階段提前獲知預測目標的關鍵資訊，導致評估結果虛高並失去實際應用的泛化能力。因此，本研究果斷移除該特徵，以確保模型訓練的客觀性與真實性。
+
+此外，資料集中各項電氣指標（如電壓約 230V、電流）與環境指標（如溫度、濕度、功率因數約 0.9）的物理量綱與數值量級差異懸殊。由於人工神經網路依賴梯度下降（Gradient Descent）演算法與反向傳播（Backpropagation）機制進行參數最佳化，若特徵量級差異過大，將導致損失函數空間的梯度更新方向不一致，進而引發模型收斂緩慢或陷入局部最佳解（Local Optima）等問題。為消除量綱效應，本研究採用 Z-Score 標準化技術處理所有輸入特徵，將其縮放至均值為 0、標準差為 1 的分佈，其數學公式如下：
+
+\begin{equation}
+    z = \frac{x - \mu}{\sigma}
+\end{equation}
+
+其中，$x$ 為原始特徵值，$\mu$ 為該特徵之均值，$\sigma$ 為其標準差。透過此標準化處理，能確保神經網路在訓練過程中各維度的權重更新速度趨於一致，從而有效加速模型收斂並提升預測的穩定性。
+
+\subsection{特徵工程小結}
+綜上所述，本研究透過系統化的特徵工程流程，將原始的 20 個低階資料欄位重構為具備高表徵能力的優化特徵空間。此奠基工作從數據品質優化與演算法適配雙重維度出發：一方面，藉由嚴格的清洗與篩選機制杜絕了資料洩漏並過濾冗餘雜訊，保障了模型的真實泛化能力；另一方面，透過時間多維解構與空間正交映射，精準捕捉了電力負荷在時序週期與氣候變遷下的非線性耦合特徵。最終，經由全域 Z-Score 標準化消除各指標間的物理量綱壁壘，平滑了反向傳播過程中的梯度更新軌跡。本階段所構建的高質量特徵矩陣，將為後續人工神經網路（ANN）模型的高效收斂與穩健預測奠定決定性的數據基礎。
+\newpage
+
+\section{模型設計與實作：人工神經網路 (ANN)}
+本研究採用多層感知器 (Multi-Layer Perceptron, MLP) 作為核心預測引擎。相較於傳統線性模型，ANN 透過非線性激活函數與多層權重堆疊，能有效捕捉智慧電網數據中複雜的環境與電性規律。
+
+\subsection{網路層級配置 (Layer Configuration)}
+模型架構設計遵循深度學習之實務經驗，人工神經網路 (ANN) 採用典型的前饋式架構 (Feed-forward Architecture)，採用漏斗狀架構以進行特徵精煉：
+
+\begin{enumerate}
+    \item \textbf{輸入層 (Input Layer)}：由 $N=19$ 個神經元組成，負責接收經過 Z-Score 標準化處理之特徵向量。各神經元分別對應一項獨立的物理、環境或時序特徵（如電壓、溫度、小時與星期編碼等），為後續網絡提供底層的數據表徵。
+    
+    \item \textbf{隱藏層一 (Hidden Layer 1)}：包含 64 個神經元。此層透過全連接（Fully Connected）架構將輸入特徵映射至高維特徵空間，用以初步提取變數間的非線性耦合模式。其數學表達式如下：
+    \begin{equation}
+        H_1 = \text{ReLU}(W_1 \cdot X + b_1)
+    \end{equation}
+    其中，$X$ 為輸入特徵向量，$W_1$ 與 $b_1$ 分別為該層的權重矩陣（Weight Matrix）與偏置向量（Bias Vector），$\text{ReLU}$ 則為修正線性單元激活函數，旨在賦予網絡非線性擬合能力。
+    
+    \item \textbf{隱藏層二 (Hidden Layer 2)}：由 32 個神經元組成。此層旨在對前一層提取的初階特徵進行維度壓縮與精煉，透過學習更高階的特徵互動模式（Feature Interactions），在降低模型結構複雜度的同時，增強網絡對雜訊的抑制能力，從而防範過擬合（Overfitting）。
+    
+    \item \textbf{輸出層 (Output Layer)}：由單一線性神經元組成。鑑於本研究之預測標的為連續型變數（迴歸任務），故輸出層不配置非線性激活函數，而是透過線性組合直接產生最終的電力消耗預測數值（$\hat{y}$）。
+\end{enumerate}
+
+為了更清楚地呈現模型內部的資訊流，本研究之架構邏輯可歸納為下表與層級描述。
+
+
+\begin{table}[htbp]
+    \centering
+    \caption{ANN 模型層級詳細參數表}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{層級名稱} & \textbf{神經元數量} & \textbf{激活函數} & \textbf{正則化機制} \\
+        \midrule
+        輸入層 (Input) & 19 & N/A & Z-Score Scaling \\
+        隱藏層 1 (Hidden 1) & 64 & ReLU & Dropout (0.1) \\
+        隱藏層 2 (Hidden 2) & 32 & ReLU & N/A \\
+        輸出層 (Output) & 1 & Linear & N/A \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{非線性激活函數 (Activation Function)}
+為使網路具備擬合非線性函數的能力，本研究之隱藏層統一採用 \textbf{修正線性單元 (ReLU)}：
+\begin{equation}
+    f(x) = \max(0, x)
+\end{equation}
+選用 ReLU 之主因為其在正區間具有恆定的梯度，能有效緩解深層網路在訓練過程中的「梯度消失」問題，並具備運算簡便、加速模型收斂之優勢。
+
+\subsection{正則化與優化策略 (Regularization \& Optimization)}
+
+為確保模型的泛化能力並提升訓練穩定性，本研究實施以下策略：
+\begin{itemize}
+    \item \textbf{Dropout 技術}：於第一隱藏層後設置 $p=0.1$ 的 Dropout 比率。在訓練迭代中隨機將 10\% 的神經元暫時失活，強迫網路學習更具魯棒性的特徵，防止模型過度擬合 (Overfitting) 訓練數據。
+    \item \textbf{Adadelta 優化器}：採用自適應動量估計法 (Adadelta) 更新權重。該算法結合了 AdaGrad 與 RMSProp 的優點，能針對不同參數自動調整學習率，公式如下：
+    \begin{equation}
+        \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{\hat{v}_t} + \epsilon} \hat{m}_t
+    \end{equation}
+    其中 $\hat{m}_t$ 與 $\hat{v}_t$ 分別為梯度的一階與二階矩估計，確保了在具有雜訊的 IoT 數據中仍能穩定收斂。
+\end{itemize}
+
+\subsection{效能評估指標 (Evaluation Metrics)}
+本研究採用以下指標衡量模型之預測精準度：
+\begin{enumerate}
+    \item \textbf{平均絕對誤差 (MAE)}：反應預測值與真實值之平均偏移量。
+    \item \textbf{決定係數 ($R^2$)}：衡量模型對數據變異的解釋能力，其計算公式為：
+    \begin{equation}
+        R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}
+    \end{equation}
+    $R^2$ 越接近 1，代表模型對智慧電網用電行為的捕捉越精確。
+\end{enumerate}
+
+\subsection{與參考論文之差異分析 (Comparative Analysis with Reference Paper)}
+本研究之核心架構雖然遵循 \textit{Mohamed et al. (2025)} 提出之「物聯網驅動之智慧能源管理」框架，但在具體實作細節與資料處理策略上，本研究針對 Kaggle 實作資料集之特性，進行了以下四項關鍵性的優化與調整：
+
+\begin{enumerate}
+    \item \textbf{時間維度特徵之擴展 (Temporal Feature Expansion)}：
+    參考論文之模型輸入主要集中於 IoT 感測器之即時讀值（如電壓、電流）。本實作考量到住宅用電具備強烈的行為週期性，額外從原始時間戳記中提取出「小時 (Hour)」與「星期 (Day of Week)」特徵。
+    
+    此項調整使模型具備捕捉晝夜規律（如晚間用電高峰）與週末模式的能力，補足了原始論文在時間序列關聯性上的建模缺口。
+
+    \item \textbf{嚴謹之資料洩漏防範 (Prevention of Data Leakage)}：
+    在實作過程中，本研究發現 Kaggle 提供之資料集中包含 \textit{Normalized\_Consumption} 欄位。由於該欄位與目標變數具備高度線性相關，若直接輸入模型將導致「資料洩漏」，使評估指標虛高。本實作明確將其剔除，堅持僅利用物理感測器數據（如環境溫度、電壓）進行推論，確保了實驗結果在真實應用場景下的可信度。
+
+    \item \textbf{正則化機制之強化 (Enhanced Regularization)}：
+    為了應對物聯網數據中常見的隨機雜訊，本研究在隱藏層中引入了 \textbf{Dropout 層 (Dropout Rate = 0.1)}。
+    
+    相較於原論文較為簡潔的層級連接，Dropout 機制能在訓練過程中隨機使神經元失活，強迫網路學習更具代表性的特徵，而非過度依賴特定神經元的權重，有效提升了模型在面對未見過的環境變化時的泛化能力 (Generalization Ability)。
+
+    \item \textbf{訓練與優化策略之優化 (Optimization \& Convergence Strategy)}：
+    本實作採用了 \textbf{Adadelta 優化器} 搭配 \textbf{早停機制 (Early Stopping)}。與原論文可能採用之固定訓練週期相比，早停機制能根據驗證集損失 (Validation Loss) 自動偵測過擬合節點。
+    
+    如圖 \ref{fig:results} 所示，本實作確保了權重在達到全局最佳收斂點時及時停止，避免了無效訓練造成的過擬合現象，這是在實際工程落地中至關重要的優化步驟。
+\end{enumerate}
+
+\subsection{小結}
+總結而言，本研究並非單純的論文復現，而是針對實務數據特性進行了「特徵深度化」與「模型穩健化」的改良。透過這些差異化的設計，本實作成功在保持模型輕量化的同時，獲得了更具備物理意義且更穩定的預測表現。
+
+\section{實驗結果分析與模型評估}
+本節針對訓練產出之損失曲線與預測值分佈進行深度剖析。如圖 \ref{fig:results} 所示，左側為模型在 32 個訓練世代（Epochs）中的損失值演變趨勢，右側則為測試集之預測輸出與實際觀測值之擬合散佈圖。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{model.png}
+    \caption{ANN 模型訓練損失曲線（左）與預測值對比實際值之散佈圖（右）}
+    \label{fig:results}
+\end{figure}
+
+\subsection{損失曲線與收斂特性 (Loss Curve Analysis)}
+透過分析圖 \ref{fig:results}（左）的「Model Loss Progress」，可觀察到以下模型訓練動態：
+\begin{itemize}
+    \item \textbf{高效的特徵學習}：訓練損失（Train Loss）起始於均方誤差（MSE）約 1.25，但在前 3 個世代內即出現斷崖式下跌，迅速降至 0.2 以下。這顯示 Adadelta 最佳化器搭配 Z-Score 標準化後的特徵，能極其快速地鎖定電力負荷的基礎映射規律。
+    \item \textbf{收斂穩定性與一致性}：驗證損失（Val Loss）的起始點顯著低於訓練損失（約為 0.2），且兩條曲線在第 10 個 Epoch 之後趨於平穩並高度貼合，最終同步收斂至接近於零的水平。這種訓練與驗證曲線並行的走勢，證實了模型在學習過程中並未產生過擬合現象，展現出極強的數值穩定性。
+\end{itemize}
+
+\subsection{預測精準度與殘差分析 (Prediction Accuracy)}
+圖 \ref{fig:results}（右）展現了模型預測值對比實際觀測值（Actual vs Predicted）的擬合精度：
+\begin{itemize}
+    \item \textbf{線性擬合表現}：測試集樣本廣泛分佈於 0.5 kWh 至 5.0 kWh 的量程區間。所有觀測點均緊密環繞於紅色對角基準線（$y=x$）周圍，呈現出極高的線性相關性。這說明模型能精確捕捉從低負載到高負載的全區間電力變化。
+    \item \textbf{殘差分佈的一致性}：觀察散佈圖可以發現，無論在低能耗區間還是接近 5.0 kWh 的高能耗區間，數據點的離散程度（Variance）均保持一致，未出現明顯的異質變異（Heteroscedasticity）或系統性預測偏誤。
+    \item \textbf{負載預測之可靠性}：高度集中的點陣分佈意味著預測值與實際值之間的殘差極小。在智慧電網的實際場域中，這種高擬合優度的預測結果能有效協助調度系統精準預估住宅區的用電尖峰，進而優化配電效率並降低能源浪費。
+\end{itemize}
+\newpage
+
+\section{模型比較分析}
+為了全面評估不同機器學習演算法在物聯網電力預測上的表現，本研究選取了三種具代表性的模型進行對比分析：線性回歸（Linear Regression, LR）、隨機森林（Random Forest, RF）以及人工神經網路（Artificial Neural Network, ANN）。
+
+\section{模型比較分析}
+本節針對線性回歸（LR）、隨機森林（Random Forest, RF）與人工神經網路（ANN）在電力負荷預測任務中的表現進行定量對比。透過測試集的數據回測，我們獲得了各模型的效能指標如下表所示。
+
+\subsection{評估指標對比}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{model_compare.png}
+    \caption{model compare}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{各預測模型之效能評估表}
+    \label{tab:model_comparison}
+    \begin{tabular}{lccc}
+        \hline
+        \textbf{模型演算法} & \textbf{MAE (kWh)} & \textbf{$R^2$ Score} \\ \hline
+        線性回歸 (LR) & \textbf{0.000} & \textbf{1.000} \\
+        人工神經網路 (ANN) & 0.050 & 0.998 \\
+        隨機森林 (RF) & 0.126 & 0.984 \\ \hline
+    \end{tabular}
+\end{table}
+
+\subsection{模型效能深入分析}
+根據實驗數據，我們可以得出以下深度洞察：
+
+\begin{enumerate}
+    \item \textbf{線性回歸的理論完美擬合}：
+    線性回歸模型達到了理論極限（$R^2 = 1.000$，$MAE = 0.000$）。這現象表明，在經過特徵工程處理後，電力消耗量（Power Consumption）與輸入特徵（如電壓、電流、功率因數等）之間存在著極其嚴謹的物理線性映射關係（例如遵循 $P = V \times I \times \text{Power Factor}$ 之物理法則）。這證明了在特徵定義明確且符合物理規律的電網數據集中，簡單模型具備最強的推論效能。
+
+    \item \textbf{人工神經網路的高精準逼近}：
+    ANN 模型以 $R^2 = 0.998$ 與極低的 MAE（0.050）緊隨其後。雖然神經網路通常用於處理複雜的非線性規律，但在本案例中，它展現了極強的函數逼近能力，幾乎完美地模擬了底層的物理公式。其微小的誤差（0.050）可能源於梯度下降過程中的隨機性以及 Adadelta 優化器在接近全局最優解時的微小震盪。
+
+    \item \textbf{隨機森林的相對局限性}：
+    隨機森林雖然仍保持了高度的準確性（$R^2 = 0.984$），但在三者中表現最弱。主要原因在於 RF 屬於基於決策樹的集成模型，本質上是透過「分段常數」來逼近連續函數。面對本研究中具備高度連續性與線性物理邏輯的電力數據，RF 的階梯狀預測機制在精度上自然難以比擬具備連續性假設的 LR 與 ANN 模型。
+\end{enumerate}
+
+\subsection{關於線性回歸完美擬合之批判性討論 (Critique of Perfect Fit)}
+
+在本研究中，線性回歸模型在測試集上達到了決定係數 $R^2 = 1.000$ 且均方誤差 $MSE \approx 0$ 的完美表現。雖然此結果證明了模型捕捉規律的能力，但從學術與實務角度出發，仍需對其背後的成因與侷限性進行批判性討論：
+
+\begin{enumerate}
+    \item \textbf{數據集的決定性物理邏輯}：
+    此完美擬合現象主要源於數據集中「電力消耗」與「電壓、電流、功率因數」之間存在著嚴格的行列式物理公式關係。由於電力消耗量 $P$ 實質上是 $V、I$ 與 $\cos\theta$ 的線性乘法組合，在數據集未包含感測器雜訊（Sensor Noise）或隨機干擾的情況下，線性回歸能透過權重分配完美重現物理公式。這反映了該 IIoT 數據集可能具備高度理想化的合成特性，而非充滿隨機變異的場域實測數據。
+
+    \item \textbf{數據洩漏（Data Leakage）的防範與反思}：
+    儘管本研究已提前移除了 $Normalized\_Consumption$ 等高風險欄位，但當輸入特徵本身即為計算標籤所需的全套物理參數時，模型本質上是在執行一項「逆向工程」而非預測。在現實場景中，電力調度往往無法預先獲得精確的即時電流值（Current），而必須依賴過去的能耗規律與環境因子進行估計。因此，LR 的完美表現應被視為本研究的「理論效能基準（Baseline）」，用以驗證特徵工程的正確性。
+
+    \item \textbf{模型泛化能力的實務挑戰}：
+    雖然 LR 在此理想數據下勝過 ANN，但在現實物聯網場景中，傳感器數據常因設備老化或通訊異常而出現偏誤。線性回歸對於離群值（Outliers）極為敏感且缺乏容錯空間。相對而言，人工神經網路（ANN）雖在此處精度略遜，但其具備的非線性映射能力與多層權重分佈，在面對非理想數據（如缺失電流指標或包含諧波干擾）時，往往能展現出更強的預測韌性（Robustness）。
+\end{enumerate}
+
+綜上所述，$R^2 = 1.000$ 的結果確認了特徵與標籤之間強大的物理鏈結，但在解讀時應保持謹慎。本研究同時保留並分析 ANN 模型的表現，正是為了模擬在複雜、非線性且非理想化的真實電力監控環境下，模型所具備的處理潛力。
+
+\section{結論}
+
+本研究成功構建並評估了基於物聯網（IoT）環境數據與電氣指標的電力負荷預測系統。透過對比線性回歸（LR）、人工神經網路（ANN）與隨機森林（RF）三種模型，本研究得出以下重要結論：
+
+\subsection{研究發現與模型效能評估}
+實驗結果顯示，在經過系統化的特徵工程（包括 Z-Score 標準化、時間維度解構及類別變數獨熱編碼）後，三種模型均展現了優異的預測能力。其中，線性回歸模型以 $R^2 = 1.000$ 與 $MAE = 0.000$ 達到了理論上的完美擬合，這揭示了本數據集中的電力消耗規律與輸入特徵（電壓、電流及功率因數）之間存在著極其嚴謹且透明的物理線性邏輯。
+
+人工神經網路（ANN）則以 $R^2 = 0.998$ 的高精準度位居第二，證明了深度學習架構在逼近複雜物理函數上的卓越效能。相較之下，隨機森林受限於其分段常數的預測特性，在處理高度連續性的電氣數據時，表現雖穩定但略遜於前兩者。
+
+\subsection{實務貢獻與應用價值}
+本研究之貢獻主要體現在以下兩個維度：
+\begin{enumerate}
+    \item \textbf{特徵工程之關鍵性}：實驗證明，精確的時間維度轉化（小時與星期特徵）能顯著提升模型對於住宅用電週期規律的捕捉能力。這為智慧電網在進行需求響應（Demand Response）調度時，提供了科學的數據處理標準。
+    \item \textbf{模型決策參考}：在電氣指標齊全且數據精準的理想場域下，線性回歸因其運算開銷極低且具備絕對的可解釋性，是目前最優的選擇。然而，對於未來可能面臨的非理想感測數據或更複雜的用戶行為模式，具備強大非線性映射能力的 ANN 模型則具備更廣泛的適應潛力。
+\end{enumerate}
+
+\subsection{研究限制與未來展望}
+儘管本研究在現有數據集上取得了理想成果，但仍存在一定的局限性。目前的實驗環境假設感測器數據為無雜訊且完全同步的理想狀態，但在實際物聯網部署中，可能會遇到數據丟失、網絡延遲或環境突變等不確定因素。
+
+未來的研究方向將聚焦於以下領域：
+\begin{itemize}
+    \item \textbf{魯棒性測試}：引入具備雜訊的數據流，測試 ANN 模型在極端與異常環境下的泛化能力。
+    \item \textbf{多樣化場景擴展}：將研究範疇擴大至商用建築或工業電網，探討非線性負荷對預測模型效能的衝擊。
+    \item \textbf{邊緣運算部署}：優化模型結構，探索將輕量化 ANN 模型部署於邊緣閘道器（Edge Gateway）之可能性，以實現實時的負載監控與即時決策。
+\end{itemize}
+
+總結而言，本研究不僅驗證了物理規律在電力預測中的決定性地位，亦展示了人工神經網路在能源智慧化管理中的核心價值，為未來智慧電網的負荷預測與精準節能提供了堅實的理論基礎與實作參考。
+
+
+\newpage
+
+\end{document}
